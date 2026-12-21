@@ -1,47 +1,43 @@
-﻿# GAKit – Free Ads Toolkit for Google Advertisers
+# GAKit: Free Toolkit for Google Ads Advertisers
 
 [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![React](https://img.shields.io/badge/React-18-blue?logo=react)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript)](https://www.typescriptlang.org)
-[![Vite](https://img.shields.io/badge/Vite-5-purple?logo=vite)](https://vitejs.dev)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-teal?logo=tailwindcss)](https://tailwindcss.com)
-[![PWA](https://img.shields.io/badge/PWA-ready-orange)](https://web.dev/progressive-web-apps/)
 
-> A free, open-source Progressive Web App (PWA) toolkit for Google Advertisers. No signup, no backend, no data sent anywhere — everything runs locally in your browser.
+GAKit is a free web app (installable PWA) with small tools that Google Ads advertisers use every day: UTM links, QR codes, keyword lists, ad copy checks, and ROAS math. No signup and no backend: your inputs are processed in your browser.
 
----
+**Try it: https://ga.alfindigital.com**
 
-## Features
+Note on privacy: your inputs are not sent to a server of ours, but the live site is hosted on Lovable and loads its visitor analytics script, and the YouTube Finder tool asks YouTube (oEmbed) for each video you paste. The interface is available in English and Indonesian.
+
+## Tools
 
 | Tool | Description |
 |------|-------------|
 | **UTM Builder** | Build campaign tracking URLs with UTM parameters + QR code export |
-| **QR Generator** | Generate QR codes for any URL with customisation options |
-| **Keyword Combiner** | Combine keyword lists across match types (Broad, Phrase, Exact) |
-| **Keyword Mixer** | Mix and permute keyword sets for expanded coverage |
-| **Keyword Tools** | Additional keyword utilities and analysis helpers |
-| **Negative Keywords** | Build and manage negative keyword lists |
-| **Ad Copy Validator** | Validate ad headlines & descriptions against Google Ads character limits |
-| **Headline Analyzer** | Analyse ad headlines for quality and policy compliance |
-| **ROAS Calculator** | Calculate Return on Ad Spend and break-even metrics |
-| **URL Validator** | Bulk-validate destination URLs for errors & redirects |
-| **URL History** | View history of previously validated/built URLs |
-| **YouTube Finder** | Find YouTube channel/video IDs for targeting |
+| **QR Generator** | Generate QR codes with custom colors and logo |
+| **Keyword Combiner** | Combine keyword lists into combinations |
+| **Keyword Mixer** | Mix base keywords with prefixes and suffixes |
+| **Keyword Tools** | Remove duplicates, convert case, and bulk replace |
+| **Negative Keywords** | Manage, deduplicate, and detect conflicts in negative keyword lists |
+| **Ad Copy Validator** | Validate RSA headlines (30 characters) and descriptions (90 characters) |
+| **Headline Analyzer** | Score and compare headlines on length, power words, CTA, and emotional triggers |
+| **ROAS Calculator** | Return on Ad Spend, budget estimation, and break-even CPA |
+| **URL Validator** | Validate URL format and structure (single or bulk); it checks syntax, it does not request the pages |
+| **URL History** | Search, filter, and re-use the URLs you generated |
+| **YouTube Finder** | Extract channel info from YouTube video URLs |
 
 ### App-level features
-- 🌙 Dark / Light theme toggle
-- 🌍 Internationalisation (i18n) support
-- 🔠 Font-size accessibility settings
-- ⌨️ Keyboard shortcuts
-- 📱 Installable PWA (works offline after first load)
+- Dark / light theme toggle
+- English and Indonesian interface
+- Font-size settings
+- Keyboard shortcuts
+- Installable PWA with an offline page
 
 ---
 
 ## Quick Start
 
 ### Prerequisites
-- Node.js ≥ 18 or [Bun](https://bun.sh)
-- npm / bun
+- Node.js 18 or newer (npm), or [Bun](https://bun.sh)
 
 ### Install & run
 
@@ -65,7 +61,7 @@ bun run dev
 
 ```bash
 npm run build
-# Output is in /dist — deploy to any static host (Vercel, Netlify, GitHub Pages, etc.)
+# Output is in /dist, deploy to any static host (Vercel, Netlify, GitHub Pages, etc.)
 ```
 
 ### Preview production build
@@ -109,9 +105,9 @@ ga-kit/
 |-------|-----------|
 | Framework | React 18 |
 | Language | TypeScript 5 |
-| Build tool | Vite 5 |
+| Build tool | Vite 6 |
 | Styling | Tailwind CSS 3 + shadcn/ui |
-| Routing | React Router v6 |
+| Routing | React Router v7 |
 | Forms | React Hook Form + Zod |
 | State | TanStack Query v5 |
 | Charts | Recharts |
@@ -123,7 +119,7 @@ ga-kit/
 
 ## Configuration (Optional)
 
-GAKit is fully client-side — no environment variables are required for local development.
+GAKit is fully client-side, no environment variables are required for local development.
 
 If you fork and deploy to a custom domain, update the OG/Twitter meta tags in [`index.html`](index.html) with your own URL and image path.
 
@@ -154,4 +150,4 @@ Please read [SECURITY.md](SECURITY.md) for responsible disclosure guidelines.
 
 ## License
 
-MIT © 2026 contributors — see [LICENSE](LICENSE).
+MIT, copyright 2026 contributors, see [LICENSE](LICENSE).
