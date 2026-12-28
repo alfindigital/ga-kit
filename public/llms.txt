@@ -1,0 +1,23 @@
+# GAKit
+
+> GAKit is a collection of browser tools for planning and checking Google Ads campaigns.
+
+## Tools
+
+- [GAKit dashboard](https://ga.alfindigital.com/) Browse the advertising tools.
+- [UTM Builder](https://ga.alfindigital.com/utm-builder) Add source, medium and campaign parameters to a destination URL.
+- [Keyword Combiner](https://ga.alfindigital.com/keyword-combiner) Combine keyword lists and choose match types.
+- [Keyword Mixer](https://ga.alfindigital.com/keyword-mixer) Add prefixes and suffixes and remove duplicate phrases.
+- [Keyword Tools](https://ga.alfindigital.com/keyword-tools) Change case, replace text and remove repeated keywords.
+- [YouTube Finder](https://ga.alfindigital.com/yt-finder) Look up video details from a list of YouTube URLs.
+- [QR Generator](https://ga.alfindigital.com/qr-generator) Make QR codes and export them as PNG or SVG.
+- [URL Validator](https://ga.alfindigital.com/url-validator) Check the format of several URLs at once.
+- [Negative Keywords](https://ga.alfindigital.com/negative-keywords) Find duplicates and conflicts in negative keyword lists.
+- [Ad Copy Validator](https://ga.alfindigital.com/ad-copy-validator) Check ad text against character limits.
+- [ROAS Calculator](https://ga.alfindigital.com/roas-calculator) Compare ad spend and revenue across scenarios.
+- [Headline Analyzer](https://ga.alfindigital.com/headline-analyzer) Compare two headlines and check their calls to action.
+
+## Using GAKit
+
+- [History](https://ga.alfindigital.com/history) Review entries saved in this browser.
+- [Installation guide](https://ga.alfindigital.com/install) See how to install GAKit on a device.

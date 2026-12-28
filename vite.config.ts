@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => ({
       devOptions: {
         enabled: false,
       },
-      includeAssets: ["favicon.ico", "og-image.png", "robots.txt", "offline.html"],
+      includeAssets: ["favicon.ico", "og-image.jpg", "robots.txt", "offline.html"],
       manifest: {
         name: "GAKit – Ads Toolkit",
         short_name: "GAKit",
@@ -50,7 +50,7 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
-        navigateFallbackDenylist: [/^\/~oauth/],
+        navigateFallbackDenylist: [/^\/~oauth/, /^\/(?:sitemap\.xml|robots\.txt|llms\.txt|og-image\.(?:jpg|png))(?:\?|$)/],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

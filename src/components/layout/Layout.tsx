@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Header } from './Header';
 
@@ -20,6 +20,13 @@ export function Layout({ children }: LayoutProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+  useEffect(() => {
+    const path = location.pathname.replace(/\/+$/, '') || '/';
+    const url = 'https://ga.alfindigital.com' + path;
+    document.head.querySelector('link[rel="canonical"]')?.setAttribute('href', url);
+    document.head.querySelector('meta[property="og:url"]')?.setAttribute('content', url);
+  }, [location.pathname]);
 
   // Track recently visited pages
   useRecentPages();
