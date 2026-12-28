@@ -1,10 +1,23 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import { isAppNavigation } from "../../lib/pwaNavigation";
 
 const read = (file: string) => readFileSync(file, "utf8");
 const site = "https://ga.alfindigital.com";
 const paths = Array.from(read("src/App.tsx").matchAll(/<Route path="(\/[^"]*)"/g), m => m[1]);
 const urls = paths.map(path => site + path).sort();
+
+it("keeps the offline fallback for app navigation only", () => {
+  const matches = (pathname: string, mode = "navigate", sameOrigin = true) =>
+    isAppNavigation({ request: { mode }, url: { pathname }, sameOrigin });
+  for (const path of [...paths, "/index.html"]) expect(matches(path)).toBe(true);
+  for (const path of ["/~oauth", "/~oauth/callback", "/~oauth-return", "/api", "/api/test", "/robots.txt",
+    "/sitemap.xml", "/llms.txt", "/og-image.jpg", "/assets/app.js"]) {
+    expect(matches(path)).toBe(false);
+  }
+  expect(matches("/", "cors")).toBe(false);
+  expect(matches("/", "navigate", false)).toBe(false);
+});
 
 it("publishes one canonical link and uses the public domain for shared images", () => {
   const html = read("index.html");

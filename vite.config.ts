@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
+import { isAppNavigation, offlinePage } from "./src/lib/pwaNavigation";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -18,7 +19,7 @@ export default defineConfig(({ mode }) => ({
       devOptions: {
         enabled: false,
       },
-      includeAssets: ["favicon.ico", "og-image.jpg", "robots.txt", "offline.html"],
+      includeAssets: ["favicon.ico", "offline.html"],
       manifest: {
         name: "GAKit – Ads Toolkit",
         short_name: "GAKit",
@@ -50,8 +51,15 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
-        navigateFallbackDenylist: [/^\/~oauth/, /^\/(?:sitemap\.xml|robots\.txt|llms\.txt|og-image\.(?:jpg|png))(?:\?|$)/],
+        navigateFallback: null,
+        directoryIndex: null,
+        modifyURLPrefix: { "index.html": offlinePage },
         runtimeCaching: [
+          {
+            urlPattern: isAppNavigation,
+            handler: "NetworkOnly",
+            options: { precacheFallback: { fallbackURL: "/" + offlinePage } },
+          },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: "CacheFirst",
