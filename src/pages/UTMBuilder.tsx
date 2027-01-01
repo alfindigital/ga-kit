@@ -24,6 +24,7 @@ import { InputError } from '@/components/ui/input-error';
 import { BulkUrlImport } from '@/components/BulkUrlImport';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/hooks/useTranslation';
+import { UTMParams, VALUE_TRACK_MACROS, formatUtmValue, generateUtmUrl, readUtmUrl } from '@/utils/utmUrl';
 import {
   Dialog,
   DialogContent,
@@ -39,36 +40,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
-
-interface UTMParams {
-  url: string;
-  source: string;
-  medium: string;
-  campaign: string;
-  term: string;
-  content: string;
-  customParams: { key: string; value: string }[];
-}
-
-interface ValueTrackMacro {
-  id: string;
-  label: string;
-  macro: string;
-  description: string;
-}
-
-const VALUE_TRACK_MACROS: ValueTrackMacro[] = [
-  { id: 'campaignid', label: 'Campaign ID', macro: '{campaignid}', description: 'The campaign ID' },
-  { id: 'adgroupid', label: 'Ad Group ID', macro: '{adgroupid}', description: 'The ad group ID' },
-  { id: 'creative', label: 'Creative ID', macro: '{creative}', description: 'The creative ID' },
-  { id: 'keyword', label: 'Keyword', macro: '{keyword}', description: 'The keyword that triggered the ad' },
-  { id: 'matchtype', label: 'Match Type', macro: '{matchtype}', description: 'Keyword match type (e, p, b)' },
-  { id: 'device', label: 'Device', macro: '{device}', description: 'Device type (m, t, c)' },
-  { id: 'network', label: 'Network', macro: '{network}', description: 'Network type (g, s, d)' },
-  { id: 'placement', label: 'Placement', macro: '{placement}', description: 'The placement domain' },
-  { id: 'targetid', label: 'Target ID', macro: '{targetid}', description: 'The target ID' },
-  { id: 'gclid', label: 'GCLID', macro: '{gclid}', description: 'Google Click Identifier' },
-];
 
 // Quick presets for common platforms
 const QUICK_PRESETS = [
@@ -100,14 +71,6 @@ interface Preset {
 }
 
 // Legacy interface removed - now using unified useUrlHistory
-
-// Helper to format UTM values: lowercase, spaces to hyphens, remove special chars
-const formatUtmValue = (value: string): string => {
-  return value
-    .toLowerCase()
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9-_]/g, '');
-};
 
 const SAMPLE_PARAMS: UTMParams = {
   url: 'https://example.com/landing-page',
@@ -143,26 +106,22 @@ export default function UTMBuilder() {
     url: [validators.url('Please enter a valid URL')],
   });
 
-  // Load history item from navigation state
+  // Consume incoming URLs and history once, then remove only the preload data.
   useEffect(() => {
     const historyItem = (location.state as any)?.historyItem;
-    if (historyItem && historyItem.toolType === 'utm') {
-      try {
-        const url = new URL(historyItem.url);
-        setParams({
-          url: historyItem.originalUrl || url.origin + url.pathname,
-          source: url.searchParams.get('utm_source') || historyItem.metadata?.source || '',
-          medium: url.searchParams.get('utm_medium') || historyItem.metadata?.medium || '',
-          campaign: url.searchParams.get('utm_campaign') || historyItem.metadata?.campaign || '',
-          term: url.searchParams.get('utm_term') || historyItem.metadata?.term || '',
-          content: url.searchParams.get('utm_content') || historyItem.metadata?.content || '',
-          customParams: [],
-        });
-        // Clear the state so it doesn't reload on re-render
-        window.history.replaceState({}, '');
-      } catch {}
+    const query = new URLSearchParams(location.search);
+    const incoming = historyItem?.toolType === 'utm' ? historyItem.url : query.get('url') || query.get('preload');
+    if (!incoming) return;
+    try {
+      setParams(readUtmUrl(incoming, historyItem?.originalUrl, historyItem?.metadata));
+    } catch {
+      setParams({ ...DEFAULT_PARAMS, url: incoming });
     }
-  }, [location.state]);
+    query.delete('url');
+    query.delete('preload');
+    const { historyItem: consumed, ...state } = location.state || {};
+    navigate({ pathname: location.pathname, search: query.toString(), hash: location.hash }, { replace: true, state });
+  }, [location.state, location.search, navigate]);
 
   const urlState = getFieldState('url');
 
@@ -213,55 +172,13 @@ export default function UTMBuilder() {
 
 
   // Generate URL with UTM params for a given base URL
-  const generateUtmUrl = (baseUrl: string): string => {
-    if (!baseUrl) return '';
-    
-    let cleanUrl = baseUrl.trim();
-    
-    // Ensure URL has protocol
-    if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
-      cleanUrl = 'https://' + cleanUrl;
-    }
-    
-    // Prevent double protocol
-    cleanUrl = cleanUrl.replace(/^(https?:\/\/)+/, 'https://');
-    
-    try {
-      const url = new URL(cleanUrl);
-      
-      // Add UTM params
-      if (params.source) url.searchParams.set('utm_source', params.source);
-      if (params.medium) url.searchParams.set('utm_medium', params.medium);
-      if (params.campaign) url.searchParams.set('utm_campaign', params.campaign);
-      if (params.term) url.searchParams.set('utm_term', params.term);
-      if (params.content) url.searchParams.set('utm_content', params.content);
-      
-      // Add custom params
-      params.customParams.forEach(({ key, value }) => {
-        if (key && value) url.searchParams.set(key, value);
-      });
-      
-      // Add ValueTrack macros
-      selectedValueTrack.forEach((id) => {
-        const macro = VALUE_TRACK_MACROS.find(m => m.id === id);
-        if (macro) {
-          url.searchParams.set(id, macro.macro);
-        }
-      });
-      
-      return url.toString();
-    } catch {
-      return '';
-    }
-  };
-
-  const generatedUrl = generateUtmUrl(params.url);
+  const generatedUrl = generateUtmUrl(params.url, params, selectedValueTrack);
 
   // Generate bulk URLs
   const bulkGeneratedUrls = useMemo(() => {
     return bulkUrls.map(url => ({
       original: url,
-      generated: generateUtmUrl(url)
+      generated: generateUtmUrl(url, params, selectedValueTrack)
     })).filter(item => item.generated);
   }, [bulkUrls, params, selectedValueTrack]);
 
@@ -487,7 +404,7 @@ export default function UTMBuilder() {
 
   // Apply persisted sample preference on first mount
   useEffect(() => {
-    if (useSample) {
+    if (useSample && !location.state?.historyItem && !new URLSearchParams(location.search).has('url') && !new URLSearchParams(location.search).has('preload')) {
       setParams(SAMPLE_PARAMS);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -68,17 +68,16 @@ const UrlHistoryItemSchema = z.object({
     channels: z.string().max(2000).optional(),
     topChannel: z.string().max(200).optional(),
   }).strict().optional(),
-}).strict();
+}).strict().refine(item => {
+  try {
+    const protocol = new URL(item.url).protocol;
+    return protocol === 'http:' || protocol === 'https:' || (item.toolType === 'qr' && protocol !== 'javascript:');
+  } catch {
+    return item.toolType === 'qr' && !/^\s*javascript\s*:/i.test(item.url);
+  }
+}, { message: 'Invalid URL protocol' });
 
 const ImportedHistorySchema = z.array(UrlHistoryItemSchema).max(1000);
-
-// Helper to sanitize strings to prevent XSS
-function sanitizeString(str: string): string {
-  return str
-    .replace(/[<>]/g, '') // Remove angle brackets
-    .replace(/javascript:/gi, '') // Remove javascript: protocol
-    .replace(/on\w+=/gi, ''); // Remove event handlers
-}
 
 function getStoredHistory(): UrlHistoryItem[] {
   try {
@@ -345,12 +344,7 @@ export function useUrlHistory() {
         try {
           const rawText = e.target?.result as string;
           
-          // Check for prototype pollution patterns before parsing
-          if (rawText.includes('__proto__') || rawText.includes('constructor') || rawText.includes('prototype')) {
-            reject(new Error('Invalid file: contains forbidden properties'));
-            return;
-          }
-          
+          // Strict schemas reject forbidden properties without rewriting string values.
           const parsed = JSON.parse(rawText);
           
           // Validate with Zod schema
@@ -368,27 +362,14 @@ export function useUrlHistory() {
               item.url && item.id && !existingUrls.has(item.url.trim())
             ).map(item => ({
               id: crypto.randomUUID(),
-              url: sanitizeString(item.url),
-              originalUrl: sanitizeString(item.originalUrl || item.url),
+              url: item.url,
+              originalUrl: item.originalUrl ?? item.url,
               toolType: item.toolType,
-              name: sanitizeString(item.name),
+              name: item.name,
               timestamp: item.timestamp || Date.now(),
               starred: item.starred ?? false,
-              tags: (item.tags || []).map(sanitizeString),
-              metadata: {
-                source: item.metadata?.source ? sanitizeString(item.metadata.source) : undefined,
-                medium: item.metadata?.medium ? sanitizeString(item.metadata.medium) : undefined,
-                campaign: item.metadata?.campaign ? sanitizeString(item.metadata.campaign) : undefined,
-                term: item.metadata?.term ? sanitizeString(item.metadata.term) : undefined,
-                content: item.metadata?.content ? sanitizeString(item.metadata.content) : undefined,
-                channelName: item.metadata?.channelName ? sanitizeString(item.metadata.channelName) : undefined,
-                videoTitle: item.metadata?.videoTitle ? sanitizeString(item.metadata.videoTitle) : undefined,
-                qrContent: item.metadata?.qrContent ? sanitizeString(item.metadata.qrContent) : undefined,
-                videoCount: item.metadata?.videoCount,
-                channelCount: item.metadata?.channelCount,
-                channels: item.metadata?.channels ? sanitizeString(item.metadata.channels) : undefined,
-                topChannel: item.metadata?.topChannel ? sanitizeString(item.metadata.topChannel) : undefined,
-              },
+              tags: item.tags || [],
+              metadata: item.metadata || {},
             }));
 
             const duplicates = imported.length - newItems.length;

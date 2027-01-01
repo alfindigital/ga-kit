@@ -1205,7 +1205,7 @@ export default function UrlValidator() {
                             </Link>
                           </Button>
                           <Button asChild size="sm" variant="outline">
-                            <Link to={`/qr-generator?url=${encodeURIComponent(singleResult.normalizedUrl)}`}>
+                            <Link to={`/qr-generator?content=${encodeURIComponent(singleResult.normalizedUrl)}`}>
                               <QrCode className="h-4 w-4 mr-2" />
                               {t('urlval.sendToQr')}
                             </Link>

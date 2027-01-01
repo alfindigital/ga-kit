@@ -30,14 +30,13 @@ export default function UrlHistory() {
   const handleLoadUrl = (item: UrlHistoryItem) => {
     switch (item.toolType) {
       case 'utm':
-        navigate(`/utm-builder?preload=${encodeURIComponent(item.originalUrl)}`);
+        navigate('/utm-builder', { state: { historyItem: item } });
         break;
       case 'qr':
-        navigate(`/qr-generator?content=${encodeURIComponent(item.url)}`);
+        navigate('/qr-generator', { state: { historyItem: item } });
         break;
       case 'yt-finder':
-        navigate('/yt-finder');
-        sessionStorage.setItem('yt-finder-preload', item.url);
+        navigate('/yt-finder', { state: { historyItem: item } });
         break;
     }
     toast({

@@ -1,9 +1,9 @@
-import { useState, useRef, useCallback, useMemo } from 'react';
+import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { useShortcutAction } from '@/contexts/ShortcutsContext';
 import { useUrlHistory } from '@/hooks/useUrlHistory';
 import { Copy, RotateCcw, Youtube, ExternalLink, AlertTriangle, Search, X, History, Trash2, Clock, Pencil, Check, Star, Filter, ArrowUpDown, ArrowUp, ArrowDown, Download, Upload, Keyboard, BarChart3, Users, TrendingUp, FileText } from 'lucide-react';
 import { ToolPageHeader } from '@/components/ToolPageHeader';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -84,6 +84,7 @@ export default function YTFinder() {
   const isLoading = usePageLoading(400);
   const { incrementStat } = useUsageStats();
   const navigate = useNavigate();
+  const location = useLocation();
   const { t } = useTranslation();
   const { 
     history: urlHistory, 
@@ -95,6 +96,23 @@ export default function YTFinder() {
     exportHistory, 
     importHistory,
   } = useUrlHistory();
+
+  useEffect(() => {
+    const historyItem = location.state?.historyItem;
+    const preload = sessionStorage.getItem('yt-finder-preload');
+    if (historyItem?.toolType === 'yt-finder') {
+      setUrls(historyItem.originalUrl || historyItem.url);
+      setTouched(false);
+      setError('');
+      const { historyItem: consumed, ...state } = location.state;
+      navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state });
+    } else if (preload !== null) {
+      setUrls(preload);
+      setTouched(false);
+      setError('');
+    }
+    if (preload !== null) sessionStorage.removeItem('yt-finder-preload');
+  }, [location.state, navigate]);
   
   // Filter history to only show YT Finder items
   const ytHistory = useMemo(() => 

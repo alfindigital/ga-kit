@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Download, Copy, RotateCcw, X, QrCode, AlertCircle, Beaker } from 'lucide-react';
 import { ToolPageHeader } from '@/components/ToolPageHeader';
 import { Button } from '@/components/ui/button';
@@ -21,7 +21,9 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/hooks/useTranslation';
 
 export default function QRGenerator() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const searchParams = new URLSearchParams(location.search);
   const initialContent = searchParams.get('content') || '';
   
   const [text, setText] = useState(initialContent);
@@ -39,16 +41,25 @@ export default function QRGenerator() {
   const { addToHistory } = useUrlHistory();
   const { t } = useTranslation();
   
-  // Clear URL param after reading it
+  // Consume history and content even when navigation reuses this page.
   useEffect(() => {
-    if (searchParams.has('content')) {
+    const historyItem = location.state?.historyItem;
+    const query = new URLSearchParams(location.search);
+    if (historyItem?.toolType !== 'qr' && !query.has('content')) return;
+    if (historyItem?.toolType === 'qr') {
+      setText(historyItem.metadata?.qrContent ?? historyItem.url);
+    }
+    if (query.has('content')) {
+      if (historyItem?.toolType !== 'qr') setText(query.get('content') || '');
       toast({
         title: t('qr.loadedFromUtm'),
         description: t('qr.loadedFromUtmDesc'),
       });
-      setSearchParams({}, { replace: true });
+      query.delete('content');
     }
-  }, []);
+    const { historyItem: consumed, ...state } = location.state || {};
+    navigate({ pathname: location.pathname, search: query.toString(), hash: location.hash }, { replace: true, state });
+  }, [location.state, location.search, navigate]);
 
   const { validate, touch, getFieldState, clearErrors } = useValidation({
     fgColor: [validators.hexColor('Please enter a valid hex color (e.g., #000000)')],
