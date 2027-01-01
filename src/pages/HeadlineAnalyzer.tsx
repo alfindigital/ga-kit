@@ -65,21 +65,21 @@ function analyzeHeadline(headline: string): HeadlineScore {
   const charCount = text.length;
   const wordCount = words.length;
 
-  // 1. Length score (ideal: 6-12 words, 40-70 chars for ads)
+  // 1. Length score (ideal: 25-30 chars; Google Ads limit: 30)
   let lengthScore = 0;
   let lengthFeedback = '';
   if (charCount === 0) {
     lengthFeedback = 'headline.feedback.empty';
   } else if (charCount >= 25 && charCount <= 30) {
     lengthScore = 100; lengthFeedback = 'headline.feedback.lengthPerfect';
-  } else if (charCount >= 20 && charCount <= 40) {
+  } else if (charCount >= 20 && charCount <= 24) {
     lengthScore = 85; lengthFeedback = 'headline.feedback.lengthGood';
-  } else if (charCount >= 10 && charCount <= 60) {
+  } else if (charCount >= 10 && charCount <= 19) {
     lengthScore = 60; lengthFeedback = 'headline.feedback.lengthOk';
   } else if (charCount < 10) {
     lengthScore = 30; lengthFeedback = 'headline.feedback.lengthShort';
   } else {
-    lengthScore = 40; lengthFeedback = 'headline.feedback.lengthLong';
+    lengthScore = 20; lengthFeedback = 'headline.feedback.lengthLong';
   }
 
   // 2. Power words
