@@ -13,7 +13,8 @@ describe('parseMoney', () => {
     ['2,50', 2.5],
     ['1500', 1500],
     ['0.125', 0.125],
-    ['1234.567', 1234.567],
+    ['.50', 0.5],
+    ['1500.50', 1500.5],
     ['500.', 500],
     ['2.000.', 2000],
   ])('parses %s as %s', (input, expected) => {
@@ -29,7 +30,7 @@ describe('parseMoney', () => {
     expect(parseMoney(input)).toBe(expected);
   });
 
-  it.each(['12.34.567', '500abc', '-500', 'Rp -500', '', '1.234,56.789'])(
+  it.each(['500.0000', '1500.000', '2500,000', '1234.567', '12.34.567', '500abc', '-500', 'Rp -500', '', '1.234,56.789'])(
     'rejects invalid money input %s',
     (input) => {
       expect(parseMoney(input)).toBeNull();
@@ -48,6 +49,7 @@ describe('parseDecimal', () => {
     ['4x', 4],
     ['4,5 %', 4.5],
     ['4,', 4],
+    ['.5', 0.5],
   ])('parses %s as %s', (input, expected) => {
     expect(parseDecimal(input)).toBe(expected);
   });

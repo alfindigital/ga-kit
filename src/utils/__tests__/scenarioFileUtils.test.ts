@@ -32,7 +32,28 @@ const mockScenario: ROASScenario = {
 };
 
 describe('scenarioFileUtils', () => {
+  it('keeps grouped and decimal commas through a CSV export and import', async () => {
+    let blob: Blob | undefined;
+    vi.stubGlobal('URL', { createObjectURL: (b: Blob) => ((blob = b), 'blob:x'), revokeObjectURL: () => {} });
+    const data = { ...mockScenarioData, roasAdSpend: '500,000', roasRevenue: '2,000,000', expectedROAS: '4,5' };
+    exportToCSV([{ ...mockScenario, name: 'A "b", c', data }]);
+    vi.unstubAllGlobals();
+    const text = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsText(blob!);
+    });
+    expect(importFromCSV(text)).toEqual([{ name: 'A "b", c', data }]);
+  });
+
   describe('importFromJSON', () => {
+    it('turns numeric and missing fields into text', () => {
+      const [item] = importFromJSON(JSON.stringify({ name: 'N', data: { roasAdSpend: 1234.567, avgCPC: 0.125 } }));
+      expect(item.data.roasAdSpend).toBe('1234.57');
+      expect(item.data.avgCPC).toBe('0.125');
+      expect(item.data.roasRevenue).toBe('');
+    });
+
     it('imports scenarios with { scenarios: [...] } format', () => {
       const json = JSON.stringify({
         version: 1,

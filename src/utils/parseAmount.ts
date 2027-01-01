@@ -37,6 +37,8 @@ export function parseMoney(s: string): number | null {
     return toFiniteNumber(`${integerPart.split(thousandsSeparator).join('')}.${fractionPart}`);
   }
 
+  if (/^[.,]\d+$/.test(value)) return toFiniteNumber(`0.${value.slice(1)}`);
+
   const separator = hasDot ? '.' : hasComma ? ',' : null;
   if (!separator) return /^\d+$/.test(value) ? toFiniteNumber(value) : null;
 
@@ -45,12 +47,13 @@ export function parseMoney(s: string): number | null {
 
   if (parts.length === 2) {
     const [integerPart, fractionPart] = parts;
-    const isThousands =
-      fractionPart.length === 3 && Number(integerPart) !== 0 && integerPart.length <= 3;
-
-    return toFiniteNumber(
-      isThousands ? `${integerPart}${fractionPart}` : `${integerPart}.${fractionPart}`,
-    );
+    if (Number(integerPart) === 0 || fractionPart.length <= 2) {
+      return toFiniteNumber(`${integerPart}.${fractionPart}`);
+    }
+    // 500.000 is grouped; 500.0000 and 1500.000 are typos we must not guess at.
+    return fractionPart.length === 3 && integerPart.length <= 3
+      ? toFiniteNumber(`${integerPart}${fractionPart}`)
+      : null;
   }
 
   if (!/^\d{1,3}$/.test(parts[0]) || parts.slice(1).some((part) => part.length !== 3)) {
@@ -68,7 +71,7 @@ export function parseDecimal(s: string): number | null {
   if (!value) return null;
 
   value = value.replace(/(?:%|x)$/i, '').trim().replace(/(\d)[.,]$/, '$1');
-  if (!/^\d+(?:[.,]\d+)?$/.test(value)) return null;
+  if (!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(value)) return null;
 
   return toFiniteNumber(value.replace(',', '.'));
 }
