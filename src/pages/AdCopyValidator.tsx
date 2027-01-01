@@ -16,6 +16,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { usePageLoading } from '@/hooks/usePageLoading';
 import { useClipboard } from '@/hooks/useClipboard';
 import { AdCopyValidatorSkeleton } from '@/components/skeletons';
+import { buildAdsEditorCsv, isValidFinalUrl, MIN_PRICE_ITEMS } from '@/utils/adsEditorCsv';
 import { toast } from '@/hooks/use-toast';
 
 interface AdCopyDraft {
@@ -173,6 +174,16 @@ export default function AdCopyValidator() {
   const [draftName, setDraftName] = useState('');
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [loadDialogOpen, setLoadDialogOpen] = useState(false);
+
+  // CSV export target
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [exportTried, setExportTried] = useState(false);
+  const [exportTarget, setExportTarget] = useState({ campaign: '', adGroup: '', finalUrl: '' });
+  const exportFields = [
+    { key: 'campaign' as const, label: t('adcopy.exportCampaign'), type: 'text', valid: !!exportTarget.campaign.trim(), error: t('adcopy.exportRequired') },
+    { key: 'adGroup' as const, label: t('adcopy.exportAdGroup'), type: 'text', valid: !!exportTarget.adGroup.trim(), error: t('adcopy.exportRequired') },
+    { key: 'finalUrl' as const, label: t('adcopy.exportFinalUrl'), type: 'url', valid: isValidFinalUrl(exportTarget.finalUrl), error: t('adcopy.exportUrlInvalid') },
+  ];
 
   // Auto-save state
   const [autoSaveEnabled, setAutoSaveEnabled] = useState(() => {
@@ -755,10 +766,13 @@ export default function AdCopyValidator() {
   const exportToGoogleAdsCSV = () => {
     const validHeadlineTexts = headlineValidation.filter(h => h.isValid).map(h => h.text);
     const validDescriptionTexts = descriptionValidation.filter(d => d.isValid).map(d => d.text);
-    const validSitelinkData = sitelinkValidation.filter(s => s.isComplete);
+    const validSitelinkData = sitelinkValidation.filter(s => s.isComplete && s.isDesc1Valid && s.isDesc2Valid);
     const validCalloutTexts = calloutValidation.filter(c => c.isValid).map(c => c.text);
-    const validSnippetData = snippetValidation.filter(s => s.isComplete);
-    const validPriceData = priceValidation.filter(p => p.isComplete);
+    const validSnippetData = snippetValidation
+      .filter(s => s.isComplete)
+      .map(s => ({ header: s.header, values: s.valueValidations.filter(v => v.isValid).map(v => v.text) }));
+    const completePrices = priceValidation.filter(p => p.isComplete && p.isDescValid);
+    const validPriceData = completePrices.length >= MIN_PRICE_ITEMS ? completePrices : [];
 
     if (validHeadlineTexts.length < 3 || validDescriptionTexts.length < 2) {
       toast({
@@ -769,91 +783,14 @@ export default function AdCopyValidator() {
       return;
     }
 
-    // Build RSA CSV row
-    const rsaHeaders = [
-      'Campaign', 'Ad group', 'Ad type', 'Ad status', 'Final URL', 'Path 1', 'Path 2',
-      ...Array.from({ length: 15 }, (_, i) => `Headline ${i + 1}`),
-      ...Array.from({ length: 4 }, (_, i) => `Description ${i + 1}`),
-    ];
-
-    const rsaRow = [
-      '[CAMPAIGN_NAME]', // Campaign
-      '[AD_GROUP_NAME]', // Ad group
-      'Responsive search ad', // Ad type
-      'Enabled', // Ad status
-      'https://example.com', // Final URL
-      '', // Path 1
-      '', // Path 2
-      ...Array.from({ length: 15 }, (_, i) => validHeadlineTexts[i] || ''),
-      ...Array.from({ length: 4 }, (_, i) => validDescriptionTexts[i] || ''),
-    ];
-
-    // Build Sitelinks CSV
-    const sitelinkHeaders = ['Campaign', 'Sitelink text', 'Description line 1', 'Description line 2', 'Final URL'];
-    const sitelinkRows = validSitelinkData.map(s => [
-      '[CAMPAIGN_NAME]',
-      s.title,
-      s.description1,
-      s.description2,
-      'https://example.com',
-    ]);
-
-    // Build Callouts CSV
-    const calloutHeaders = ['Campaign', 'Callout text'];
-    const calloutRows = validCalloutTexts.map(text => ['[CAMPAIGN_NAME]', text]);
-
-    // Build Structured Snippets CSV
-    const snippetHeaders = ['Campaign', 'Header', 'Snippet values'];
-    const snippetRows = validSnippetData.map(s => [
-      '[CAMPAIGN_NAME]',
-      s.header,
-      s.values.filter(v => v.length > 0 && v.length <= MAX_SNIPPET_VALUE_LENGTH).join('; '),
-    ]);
-
-    // Build Price Extensions CSV
-    const priceHeaders = ['Campaign', 'Type', 'Header', 'Price', 'Price unit', 'Description', 'Final URL'];
-    const priceRows = validPriceData.map(p => [
-      '[CAMPAIGN_NAME]',
-      'Products', // Default type
-      p.header,
-      p.price,
-      p.unit === 'None' ? '' : p.unit,
-      p.description,
-      'https://example.com',
-    ]);
-
-    // Escape CSV values
-    const escapeCSV = (value: string) => {
-      if (value.includes(',') || value.includes('"') || value.includes('\n')) {
- return `"${value.replace(/"/g, '""')}"`;
-      }
-      return value;
-    };
-
-    const formatCSVRow = (row: string[]) => row.map(escapeCSV).join(',');
-
-    // Combine all sections
-    const csvContent = [
-      '# Responsive Search Ads',
-      formatCSVRow(rsaHeaders),
-      formatCSVRow(rsaRow),
-      '',
-      '# Sitelink Extensions',
-      formatCSVRow(sitelinkHeaders),
-      ...sitelinkRows.map(formatCSVRow),
-      '',
-      '# Callout Extensions',
-      formatCSVRow(calloutHeaders),
-      ...calloutRows.map(formatCSVRow),
-      '',
-      '# Structured Snippet Extensions',
-      formatCSVRow(snippetHeaders),
-      ...snippetRows.map(formatCSVRow),
-      '',
-      '# Price Extensions',
-      formatCSVRow(priceHeaders),
-      ...priceRows.map(formatCSVRow),
-    ].join('\n');
+    const csvContent = buildAdsEditorCsv(exportTarget, {
+      headlines: validHeadlineTexts,
+      descriptions: validDescriptionTexts,
+      sitelinks: validSitelinkData,
+      callouts: validCalloutTexts,
+      snippets: validSnippetData,
+      prices: validPriceData,
+    });
 
     // Download the file
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -870,6 +807,14 @@ export default function AdCopyValidator() {
       title: t('adcopy.exportedSuccess'),
       description: `RSA: ${validHeadlineTexts.length}H, ${validDescriptionTexts.length}D, ${validSitelinkData.length} sitelinks, ${validCalloutTexts.length} callouts, ${validSnippetData.length} snippets, ${validPriceData.length} prices`,
     });
+  };
+
+  const submitExport = (e: React.FormEvent) => {
+    e.preventDefault();
+    setExportTried(true);
+    if (!exportFields.every(f => f.valid)) return;
+    exportToGoogleAdsCSV();
+    setExportDialogOpen(false);
   };
 
   if (isLoading) return <AdCopyValidatorSkeleton />;
@@ -1000,15 +945,55 @@ export default function AdCopyValidator() {
           </DialogContent>
         </Dialog>
 
-        <Button 
-          variant="default" 
-          size="sm" 
-          onClick={exportToGoogleAdsCSV}
-          disabled={!stats.isRSAReady}
-        >
-          <Download className="h-4 w-4 mr-1" />
-          {t('adcopy.exportCsv')}
-        </Button>
+        <Dialog open={exportDialogOpen} onOpenChange={(open) => { setExportDialogOpen(open); setExportTried(false); }}>
+          <DialogTrigger asChild>
+            <Button variant="default" size="sm" disabled={!stats.isRSAReady}>
+              <Download className="h-4 w-4 mr-1" />
+              {t('adcopy.exportCsv')}
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <form onSubmit={submitExport} noValidate>
+              <DialogHeader>
+                <DialogTitle>{t('adcopy.exportCsv')}</DialogTitle>
+                <DialogDescription>{t('adcopy.exportDialogDesc')}</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                {exportFields.map(field => {
+                  const id = `adcopy-export-${field.key}`;
+                  const showError = exportTried && !field.valid;
+                  return (
+                    <div key={field.key} className="space-y-1">
+                      <label htmlFor={id} className="text-sm font-medium">{field.label}</label>
+                      <Input
+                        id={id}
+                        type={field.type}
+                        placeholder={field.type === 'url' ? 'https://' : undefined}
+                        value={exportTarget[field.key]}
+                        onChange={(e) => {
+                          const { value } = e.target;
+                          setExportTarget(prev => ({ ...prev, [field.key]: value }));
+                        }}
+                        aria-invalid={showError}
+                        aria-describedby={showError ? `${id}-error` : undefined}
+                      />
+                      {showError && <p id={`${id}-error`} className="text-xs text-destructive">{field.error}</p>}
+                    </div>
+                  );
+                })}
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setExportDialogOpen(false)}>
+                  {t('adcopy.cancel')}
+                </Button>
+                <Button type="submit">
+                  <Download className="h-4 w-4 mr-1" />
+                  {t('adcopy.exportCsv')}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
         <Button variant="outline" size="sm" onClick={loadSample}>
           {t('adcopy.sample')}
         </Button>
