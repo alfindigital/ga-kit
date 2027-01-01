@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ROASScenario } from '@/hooks/useROASScenarios';
 import { useTranslation } from '@/hooks/useTranslation';
+import { parseDecimal, parseMoney } from '@/utils/parseAmount';
 
 interface ScenarioCompareProps {
   scenarios: ROASScenario[];
@@ -18,6 +19,10 @@ interface MetricRow {
   valueA: number | null;
   valueB: number | null;
   format: 'currency' | 'percent' | 'number';
+}
+
+function isInvalidNumber(value: string, parsedValue: number | null): boolean {
+  return value.trim() !== '' && parsedValue === null;
 }
 
 function formatValue(value: number | null, format: 'currency' | 'percent' | 'number'): string {
@@ -55,9 +60,15 @@ export function ScenarioCompare({ scenarios }: ScenarioCompareProps) {
 
   function computeMetrics(data: ROASScenario['data']): MetricRow[] {
     const rows: MetricRow[] = [];
-    const spend = parseFloat(data.roasAdSpend) || 0;
-    const revenue = parseFloat(data.roasRevenue) || 0;
-    if (spend > 0 && revenue > 0) {
+    const parsedSpend = parseMoney(data.roasAdSpend);
+    const parsedRevenue = parseMoney(data.roasRevenue);
+    const spend = parsedSpend ?? 0;
+    const revenue = parsedRevenue ?? 0;
+    if (
+      !isInvalidNumber(data.roasAdSpend, parsedSpend) &&
+      !isInvalidNumber(data.roasRevenue, parsedRevenue) &&
+      spend > 0 && revenue > 0
+    ) {
       const roas = revenue / spend;
       const profit = revenue - spend;
       const roi = ((revenue - spend) / spend) * 100;
@@ -69,19 +80,33 @@ export function ScenarioCompare({ scenarios }: ScenarioCompareProps) {
         { label: 'ROI', group: 'ROAS', valueA: roi, valueB: null, format: 'percent' },
       );
     }
-    const target = parseFloat(data.targetRevenue) || 0;
-    const expROAS = parseFloat(data.expectedROAS) || 0;
-    if (target > 0 && expROAS > 0) {
+    const parsedTarget = parseMoney(data.targetRevenue);
+    const parsedExpROAS = parseDecimal(data.expectedROAS);
+    const target = parsedTarget ?? 0;
+    const expROAS = parsedExpROAS ?? 0;
+    if (
+      !isInvalidNumber(data.targetRevenue, parsedTarget) &&
+      !isInvalidNumber(data.expectedROAS, parsedExpROAS) &&
+      target > 0 && expROAS > 0
+    ) {
       rows.push(
         { label: t('compare.targetRevenue'), group: 'Budget', valueA: target, valueB: null, format: 'currency' },
         { label: t('compare.expectedRoas'), group: 'Budget', valueA: expROAS, valueB: null, format: 'number' },
         { label: t('compare.requiredBudget'), group: 'Budget', valueA: target / expROAS, valueB: null, format: 'currency' },
       );
     }
-    const aov = parseFloat(data.aov) || 0;
-    const margin = parseFloat(data.profitMargin) || 0;
-    const tgtProfit = parseFloat(data.targetProfit) || 0;
-    if (aov > 0 && margin > 0) {
+    const parsedAov = parseMoney(data.aov);
+    const parsedMargin = parseDecimal(data.profitMargin);
+    const parsedTgtProfit = parseDecimal(data.targetProfit);
+    const aov = parsedAov ?? 0;
+    const margin = parsedMargin ?? 0;
+    const tgtProfit = parsedTgtProfit ?? 0;
+    if (
+      !isInvalidNumber(data.aov, parsedAov) &&
+      !isInvalidNumber(data.profitMargin, parsedMargin) &&
+      !isInvalidNumber(data.targetProfit, parsedTgtProfit) &&
+      aov > 0 && margin > 0
+    ) {
       const grossProfit = aov * (margin / 100);
       const maxCPA = grossProfit * (1 - tgtProfit / 100);
       rows.push(
@@ -90,11 +115,21 @@ export function ScenarioCompare({ scenarios }: ScenarioCompareProps) {
         { label: t('compare.maxCpa', { percent: tgtProfit }), group: 'CPA', valueA: maxCPA, valueB: null, format: 'currency' },
       );
     }
-    const budget = parseFloat(data.monthlyBudget) || 0;
-    const cpc = parseFloat(data.avgCPC) || 0;
-    const cvr = parseFloat(data.conversionRate) || 0;
-    const orderVal = parseFloat(data.avgOrderValue) || 0;
-    if (budget > 0 && cpc > 0 && cvr > 0 && orderVal > 0) {
+    const parsedBudget = parseMoney(data.monthlyBudget);
+    const parsedCpc = parseMoney(data.avgCPC);
+    const parsedCvr = parseDecimal(data.conversionRate);
+    const parsedOrderVal = parseMoney(data.avgOrderValue);
+    const budget = parsedBudget ?? 0;
+    const cpc = parsedCpc ?? 0;
+    const cvr = parsedCvr ?? 0;
+    const orderVal = parsedOrderVal ?? 0;
+    if (
+      !isInvalidNumber(data.monthlyBudget, parsedBudget) &&
+      !isInvalidNumber(data.avgCPC, parsedCpc) &&
+      !isInvalidNumber(data.conversionRate, parsedCvr) &&
+      !isInvalidNumber(data.avgOrderValue, parsedOrderVal) &&
+      budget > 0 && cpc > 0 && cvr > 0 && orderVal > 0
+    ) {
       const clicks = budget / cpc;
       const conversions = clicks * (cvr / 100);
       const rev = conversions * orderVal;

@@ -20,6 +20,7 @@ import { useROASScenarios, ROASScenarioData } from '@/hooks/useROASScenarios';
 import { ScenarioManager } from '@/components/roas/ScenarioManager';
 import { ScenarioCompare } from '@/components/roas/ScenarioCompare';
 import { ScenarioExport } from '@/components/roas/ScenarioExport';
+import { parseDecimal, parseMoney } from '@/utils/parseAmount';
 
 interface CalculatorResult {
   value: number | null;
@@ -27,6 +28,14 @@ interface CalculatorResult {
   description: string;
   isPositive?: boolean;
   _format?: 'currency' | 'number' | 'decimal' | 'percent';
+}
+
+function isInvalidNumber(value: string, parsedValue: number | null): boolean {
+  return value.trim() !== '' && parsedValue === null;
+}
+
+function FieldError({ id, message }: { id: string; message: string }) {
+  return <p id={id} className="text-xs text-destructive">{message}</p>;
 }
 
 export default function ROASCalculator() {
@@ -68,6 +77,39 @@ export default function ROASCalculator() {
   const [avgCPC, setAvgCPC] = useState('');
   const [conversionRate, setConversionRate] = useState('');
   const [avgOrderValue, setAvgOrderValue] = useState('');
+
+  const parsed = useMemo(() => ({
+    roasAdSpend: parseMoney(roasAdSpend),
+    roasRevenue: parseMoney(roasRevenue),
+    targetRevenue: parseMoney(targetRevenue),
+    expectedROAS: parseDecimal(expectedROAS),
+    aov: parseMoney(aov),
+    profitMargin: parseDecimal(profitMargin),
+    targetProfit: parseDecimal(targetProfit),
+    monthlyBudget: parseMoney(monthlyBudget),
+    avgCPC: parseMoney(avgCPC),
+    conversionRate: parseDecimal(conversionRate),
+    avgOrderValue: parseMoney(avgOrderValue),
+  }), [roasAdSpend, roasRevenue, targetRevenue, expectedROAS, aov, profitMargin, targetProfit, monthlyBudget, avgCPC, conversionRate, avgOrderValue]);
+
+  const errors = {
+    roasAdSpend: isInvalidNumber(roasAdSpend, parsed.roasAdSpend),
+    roasRevenue: isInvalidNumber(roasRevenue, parsed.roasRevenue),
+    targetRevenue: isInvalidNumber(targetRevenue, parsed.targetRevenue),
+    expectedROAS: isInvalidNumber(expectedROAS, parsed.expectedROAS),
+    aov: isInvalidNumber(aov, parsed.aov),
+    profitMargin: isInvalidNumber(profitMargin, parsed.profitMargin),
+    targetProfit: isInvalidNumber(targetProfit, parsed.targetProfit),
+    monthlyBudget: isInvalidNumber(monthlyBudget, parsed.monthlyBudget),
+    avgCPC: isInvalidNumber(avgCPC, parsed.avgCPC),
+    conversionRate: isInvalidNumber(conversionRate, parsed.conversionRate),
+    avgOrderValue: isInvalidNumber(avgOrderValue, parsed.avgOrderValue),
+  };
+
+  const hasInvalidRoasInput = errors.roasAdSpend || errors.roasRevenue;
+  const hasInvalidBudgetInput = errors.targetRevenue || errors.expectedROAS;
+  const hasInvalidCpaInput = errors.aov || errors.profitMargin || errors.targetProfit;
+  const hasInvalidAdvancedInput = errors.monthlyBudget || errors.avgCPC || errors.conversionRate || errors.avgOrderValue;
 
   // Current data for scenario management
   const currentData: ROASScenarioData = useMemo(() => ({
@@ -176,10 +218,10 @@ export default function ROASCalculator() {
 
   // ROAS Calculation
   const roasResult = useMemo((): CalculatorResult[] => {
-    const spend = parseFloat(roasAdSpend) || 0;
-    const revenue = parseFloat(roasRevenue) || 0;
+    const spend = parsed.roasAdSpend ?? 0;
+    const revenue = parsed.roasRevenue ?? 0;
 
-    if (spend <= 0 || revenue <= 0) {
+    if (hasInvalidRoasInput || spend <= 0 || revenue <= 0) {
       return [];
     }
 
@@ -218,14 +260,14 @@ export default function ROASCalculator() {
         _format: 'percent',
       },
     ];
-  }, [roasAdSpend, roasRevenue, t]);
+  }, [parsed.roasAdSpend, parsed.roasRevenue, hasInvalidRoasInput, t]);
 
   // Budget Estimation
   const budgetResult = useMemo((): CalculatorResult[] => {
-    const target = parseFloat(targetRevenue) || 0;
-    const roas = parseFloat(expectedROAS) || 0;
+    const target = parsed.targetRevenue ?? 0;
+    const roas = parsed.expectedROAS ?? 0;
 
-    if (target <= 0 || roas <= 0) {
+    if (hasInvalidBudgetInput || target <= 0 || roas <= 0) {
       return [];
     }
 
@@ -253,15 +295,15 @@ export default function ROASCalculator() {
         isPositive: true,
       },
     ];
-  }, [targetRevenue, expectedROAS, t]);
+  }, [parsed.targetRevenue, parsed.expectedROAS, hasInvalidBudgetInput, t]);
 
   // Break-even CPA Calculation
   const cpaResult = useMemo((): CalculatorResult[] => {
-    const orderValue = parseFloat(aov) || 0;
-    const margin = parseFloat(profitMargin) || 0;
-    const targetProfitPercent = parseFloat(targetProfit) || 0;
+    const orderValue = parsed.aov ?? 0;
+    const margin = parsed.profitMargin ?? 0;
+    const targetProfitPercent = parsed.targetProfit ?? 0;
 
-    if (orderValue <= 0 || margin <= 0) {
+    if (hasInvalidCpaInput || orderValue <= 0 || margin <= 0) {
       return [];
     }
 
@@ -296,16 +338,16 @@ export default function ROASCalculator() {
         isPositive: true,
       },
     ];
-  }, [aov, profitMargin, targetProfit, t]);
+  }, [parsed.aov, parsed.profitMargin, parsed.targetProfit, hasInvalidCpaInput, t]);
 
   // Advanced Calculator
   const advancedResult = useMemo((): CalculatorResult[] => {
-    const budget = parseFloat(monthlyBudget) || 0;
-    const cpc = parseFloat(avgCPC) || 0;
-    const cvr = parseFloat(conversionRate) || 0;
-    const orderValue = parseFloat(avgOrderValue) || 0;
+    const budget = parsed.monthlyBudget ?? 0;
+    const cpc = parsed.avgCPC ?? 0;
+    const cvr = parsed.conversionRate ?? 0;
+    const orderValue = parsed.avgOrderValue ?? 0;
 
-    if (budget <= 0 || cpc <= 0 || cvr <= 0 || orderValue <= 0) {
+    if (hasInvalidAdvancedInput || budget <= 0 || cpc <= 0 || cvr <= 0 || orderValue <= 0) {
       return [];
     }
 
@@ -360,7 +402,7 @@ export default function ROASCalculator() {
         _format: 'currency',
       },
     ];
-  }, [monthlyBudget, avgCPC, conversionRate, avgOrderValue, t]);
+  }, [parsed.monthlyBudget, parsed.avgCPC, parsed.conversionRate, parsed.avgOrderValue, hasInvalidAdvancedInput, t]);
 
   const resetAll = () => {
     setRoasAdSpend('');
@@ -481,11 +523,15 @@ export default function ROASCalculator() {
                   </Label>
                   <Input
                     id="adSpend"
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
+                    aria-invalid={errors.roasAdSpend}
+                    aria-describedby={errors.roasAdSpend ? 'adSpend-error' : undefined}
                     placeholder={t('roas.egAdSpend')}
                     value={roasAdSpend}
                     onChange={(e) => setRoasAdSpend(e.target.value)}
                   />
+                  {errors.roasAdSpend && <FieldError id="adSpend-error" message={t('roas.invalidNumber')} />}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="revenue" className="flex items-center gap-2">
@@ -501,11 +547,15 @@ export default function ROASCalculator() {
                   </Label>
                   <Input
                     id="revenue"
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
+                    aria-invalid={errors.roasRevenue}
+                    aria-describedby={errors.roasRevenue ? 'revenue-error' : undefined}
                     placeholder={t('roas.egRevenue')}
                     value={roasRevenue}
                     onChange={(e) => setRoasRevenue(e.target.value)}
                   />
+                  {errors.roasRevenue && <FieldError id="revenue-error" message={t('roas.invalidNumber')} />}
                 </div>
 
                 <Alert>
@@ -602,11 +652,15 @@ export default function ROASCalculator() {
                   </Label>
                   <Input
                     id="targetRevenue"
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
+                    aria-invalid={errors.targetRevenue}
+                    aria-describedby={errors.targetRevenue ? 'targetRevenue-error' : undefined}
                     placeholder={t('roas.egTargetRevenue')}
                     value={targetRevenue}
                     onChange={(e) => setTargetRevenue(e.target.value)}
                   />
+                  {errors.targetRevenue && <FieldError id="targetRevenue-error" message={t('roas.invalidNumber')} />}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="expectedROAS" className="flex items-center gap-2">
@@ -622,12 +676,15 @@ export default function ROASCalculator() {
                   </Label>
                   <Input
                     id="expectedROAS"
-                    type="number"
-                    step="0.1"
+                    type="text"
+                    inputMode="decimal"
+                    aria-invalid={errors.expectedROAS}
+                    aria-describedby={errors.expectedROAS ? 'expectedROAS-error' : undefined}
                     placeholder={t('roas.egExpectedRoas')}
                     value={expectedROAS}
                     onChange={(e) => setExpectedROAS(e.target.value)}
                   />
+                  {errors.expectedROAS && <FieldError id="expectedROAS-error" message={t('roas.invalidNumber')} />}
                 </div>
 
                 <Alert>
@@ -705,11 +762,15 @@ export default function ROASCalculator() {
                   </Label>
                   <Input
                     id="aov"
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
+                    aria-invalid={errors.aov}
+                    aria-describedby={errors.aov ? 'aov-error' : undefined}
                     placeholder={t('roas.egAov')}
                     value={aov}
                     onChange={(e) => setAOV(e.target.value)}
                   />
+                  {errors.aov && <FieldError id="aov-error" message={t('roas.invalidNumber')} />}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="profitMargin" className="flex items-center gap-2">
@@ -725,11 +786,15 @@ export default function ROASCalculator() {
                   </Label>
                   <Input
                     id="profitMargin"
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
+                    aria-invalid={errors.profitMargin}
+                    aria-describedby={errors.profitMargin ? 'profitMargin-error' : undefined}
                     placeholder={t('roas.egMargin')}
                     value={profitMargin}
                     onChange={(e) => setProfitMargin(e.target.value)}
                   />
+                  {errors.profitMargin && <FieldError id="profitMargin-error" message={t('roas.invalidNumber')} />}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="targetProfit" className="flex items-center gap-2">
@@ -745,11 +810,15 @@ export default function ROASCalculator() {
                   </Label>
                   <Input
                     id="targetProfit"
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
+                    aria-invalid={errors.targetProfit}
+                    aria-describedby={errors.targetProfit ? 'targetProfit-error' : undefined}
                     placeholder={t('roas.egTargetProfit')}
                     value={targetProfit}
                     onChange={(e) => setTargetProfit(e.target.value)}
                   />
+                  {errors.targetProfit && <FieldError id="targetProfit-error" message={t('roas.invalidNumber')} />}
                 </div>
 
                 <Alert>
@@ -820,11 +889,15 @@ export default function ROASCalculator() {
                     </Label>
                     <Input
                       id="monthlyBudget"
-                      type="number"
+                      type="text"
+                      inputMode="decimal"
+                      aria-invalid={errors.monthlyBudget}
+                      aria-describedby={errors.monthlyBudget ? 'monthlyBudget-error' : undefined}
                       placeholder={t('roas.egBudget')}
                       value={monthlyBudget}
                       onChange={(e) => setMonthlyBudget(e.target.value)}
                     />
+                    {errors.monthlyBudget && <FieldError id="monthlyBudget-error" message={t('roas.invalidNumber')} />}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="avgCPC" className="flex items-center gap-2">
@@ -832,12 +905,15 @@ export default function ROASCalculator() {
                     </Label>
                     <Input
                       id="avgCPC"
-                      type="number"
-                      step="0.01"
+                      type="text"
+                      inputMode="decimal"
+                      aria-invalid={errors.avgCPC}
+                      aria-describedby={errors.avgCPC ? 'avgCPC-error' : undefined}
                       placeholder={t('roas.egCpc')}
                       value={avgCPC}
                       onChange={(e) => setAvgCPC(e.target.value)}
                     />
+                    {errors.avgCPC && <FieldError id="avgCPC-error" message={t('roas.invalidNumber')} />}
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -847,12 +923,15 @@ export default function ROASCalculator() {
                     </Label>
                     <Input
                       id="conversionRate"
-                      type="number"
-                      step="0.1"
+                      type="text"
+                      inputMode="decimal"
+                      aria-invalid={errors.conversionRate}
+                      aria-describedby={errors.conversionRate ? 'conversionRate-error' : undefined}
                       placeholder={t('roas.egCvr')}
                       value={conversionRate}
                       onChange={(e) => setConversionRate(e.target.value)}
                     />
+                    {errors.conversionRate && <FieldError id="conversionRate-error" message={t('roas.invalidNumber')} />}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="avgOrderValue" className="flex items-center gap-2">
@@ -860,11 +939,15 @@ export default function ROASCalculator() {
                     </Label>
                     <Input
                       id="avgOrderValue"
-                      type="number"
+                      type="text"
+                      inputMode="decimal"
+                      aria-invalid={errors.avgOrderValue}
+                      aria-describedby={errors.avgOrderValue ? 'avgOrderValue-error' : undefined}
                       placeholder={t('roas.egOrderValue')}
                       value={avgOrderValue}
                       onChange={(e) => setAvgOrderValue(e.target.value)}
                     />
+                    {errors.avgOrderValue && <FieldError id="avgOrderValue-error" message={t('roas.invalidNumber')} />}
                   </div>
                 </div>
 
