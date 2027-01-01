@@ -68,8 +68,10 @@ export function generateUtmUrl(baseUrl: string, params: UTMParams, selectedValue
 
 // Separate tool-owned UTM fields without losing unrelated query parameters or fragments.
 export function readUtmUrl(value: string, originalUrl?: string, metadata: Partial<UTMParams> = {}): UTMParams {
-  const url = new URL(value);
-  const base = new URL(originalUrl || value);
+  // History keeps the address as typed, often without https://.
+  const parse = (text: string) => new URL(/^https?:\/\//i.test(text.trim()) ? text.trim() : 'https://' + text.trim());
+  const url = parse(value);
+  const base = parse(originalUrl || value);
   const fields = Object.fromEntries(utmFields.map(field => {
     base.searchParams.delete(`utm_${field}`);
     return [field, url.searchParams.get(`utm_${field}`) ?? metadata[field] ?? ''];

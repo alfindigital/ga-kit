@@ -69,11 +69,14 @@ const UrlHistoryItemSchema = z.object({
     topChannel: z.string().max(200).optional(),
   }).strict().optional(),
 }).strict().refine(item => {
+  const isScript = (text?: string) => /^javascript:/i.test((text ?? '').replace(/\s+/g, ''));
+  if (isScript(item.url) || isScript(item.originalUrl) || isScript(item.metadata?.qrContent)) return false;
+  // QR items hold any text, and YT Finder saves the first line exactly as typed.
+  if (item.toolType === 'qr' || item.toolType === 'yt-finder') return true;
   try {
-    const protocol = new URL(item.url).protocol;
-    return protocol === 'http:' || protocol === 'https:' || (item.toolType === 'qr' && protocol !== 'javascript:');
+    return ['http:', 'https:'].includes(new URL(item.url).protocol);
   } catch {
-    return item.toolType === 'qr' && !/^\s*javascript\s*:/i.test(item.url);
+    return false;
   }
 }, { message: 'Invalid URL protocol' });
 

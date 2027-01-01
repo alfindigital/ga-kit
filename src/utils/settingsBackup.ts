@@ -3,6 +3,9 @@ export const ALL_PREF_KEYS = [
   'ga-toolkit-tour-completed', 'ga-toolkit-favorite-tools', 'recent-pages',
   'ga-toolkit-url-history', 'yt-finder-search-history', 'ga-toolkit-usage-stats',
   'roas-scenarios', 'ga-toolkit-shortcuts', 'ad-copy-validator-drafts',
+  'ad-copy-validator-autosave', 'ad-copy-validator-autosave-enabled',
+  'roas-calculator-draft', 'utm-presets', 'utm-use-sample', 'utm-history',
+  'ga-toolkit-welcome-dismissed',
 ] as const;
 
 const RAW_PREFERENCES: Record<string, readonly string[]> = {

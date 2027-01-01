@@ -18,6 +18,13 @@ const storedValues: Record<string, string> = {
   'roas-scenarios': JSON.stringify([{ name: 'Scenario', data: { roasAdSpend: '500.000' } }]),
   'ga-toolkit-shortcuts': JSON.stringify({ 'global.search': { key: 'k', ctrl: true } }),
   'ad-copy-validator-drafts': JSON.stringify([{ name: 'Draft', headlines: ['Sale'] }]),
+  'ad-copy-validator-autosave': JSON.stringify({ headlines: ['Sale'] }),
+  'ad-copy-validator-autosave-enabled': 'true',
+  'roas-calculator-draft': JSON.stringify({ roasAdSpend: '500.000' }),
+  'utm-presets': JSON.stringify([{ id: '1', name: 'Promo' }]),
+  'utm-use-sample': 'false',
+  'utm-history': JSON.stringify([]),
+  'ga-toolkit-welcome-dismissed': 'true',
 };
 
 beforeEach(() => localStorage.clear());

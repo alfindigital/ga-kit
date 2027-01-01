@@ -45,3 +45,10 @@ describe('readUtmUrl', () => {
     expect(readUtmUrl('https://example.com/?utm_source=google', 'https://example.com/?region_id=5#top', { content: 'hero' })).toEqual({ ...empty, url: 'https://example.com/?region_id=5#top', source: 'google', content: 'hero' });
   });
 });
+
+describe('readUtmUrl', () => {
+  it('fills the fields when the saved original address has no scheme', () => {
+    const result = readUtmUrl('https://example.com/p?utm_source=google&utm_content=hero', 'example.com/p');
+    expect(result).toMatchObject({ url: 'https://example.com/p', source: 'google', content: 'hero' });
+  });
+});

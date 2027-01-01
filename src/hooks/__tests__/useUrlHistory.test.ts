@@ -75,6 +75,11 @@ describe('URL history import', () => {
     await expect(importItems([{ ...item, url }])).rejects.toThrow('data validation failed');
     expect(history.allHistory).toEqual([]);
   });
+  it('imports the scheme-less address that YT Finder exports', async () => {
+    mount();
+    await expect(importItems([{ ...item, url: 'youtu.be/abc123', originalUrl: 'youtu.be/abc123', toolType: 'yt-finder' }])).resolves.toEqual({ added: 1, duplicates: 0 });
+  });
+
   it('accepts QR text unchanged', async () => {
     mount();
     expect(await importItems([{ ...item, toolType: 'qr', url: '<hello> onload=world', metadata: { qrContent: '<hello> onload=world' } }])).toEqual({ added: 1, duplicates: 0 });
