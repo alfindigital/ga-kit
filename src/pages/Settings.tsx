@@ -5,6 +5,7 @@ import { useFontSize } from '@/contexts/FontSizeContext';
 import { useLanguage, LANGUAGES } from '@/contexts/LanguageContext';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useTranslation } from '@/hooks/useTranslation';
+import { collectSettings, restoreSettings, resetSettings } from '@/utils/settingsBackup';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
@@ -22,24 +23,6 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Separator } from '@/components/ui/separator';
-
-const ALL_PREF_KEYS = [
-  'ga-toolkit-theme', 'ga-toolkit-font-size', 'ga-toolkit-language',
-  'ga-toolkit-tour-completed', 'ga-toolkit-favorites', 'ga-toolkit-recent-pages',
-  'ga-toolkit-url-history', 'ga-toolkit-search-history', 'ga-toolkit-usage-stats',
-  'ga-toolkit-roas-scenarios',
-];
-
-function collectSettings() {
-  const data: Record<string, unknown> = {};
-  for (const key of ALL_PREF_KEYS) {
-    const raw = localStorage.getItem(key);
-    if (raw !== null) {
-      try { data[key] = JSON.parse(raw); } catch { data[key] = raw; }
-    }
-  }
-  return data;
-}
 
 export default function Settings() {
   const { theme, setTheme } = useTheme();
@@ -78,11 +61,7 @@ export default function Settings() {
     reader.onload = (e) => {
       try {
         const parsed = JSON.parse(e.target?.result as string);
-        const settings = parsed.settings ?? parsed;
-        let count = 0;
-        for (const [key, value] of Object.entries(settings)) {
-          if (ALL_PREF_KEYS.includes(key)) { localStorage.setItem(key, JSON.stringify(value)); count++; }
-        }
+        restoreSettings(parsed);
         toast.success(t('toast.settingsImported'));
         setTimeout(() => window.location.reload(), 1200);
       } catch {
@@ -105,7 +84,7 @@ export default function Settings() {
   };
 
   const handleResetAll = () => {
-    for (const key of ALL_PREF_KEYS) localStorage.removeItem(key);
+    resetSettings();
     toast.success(t('toast.resetAll'));
     setTimeout(() => window.location.reload(), 1000);
   };

@@ -4,6 +4,7 @@ import { useFontSize } from '@/contexts/FontSizeContext';
 import { useLanguage, LANGUAGES } from '@/contexts/LanguageContext';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useTranslation } from '@/hooks/useTranslation';
+import { collectSettings, restoreSettings, resetSettings } from '@/utils/settingsBackup';
 import { useInstallPrompt } from '@/hooks/useInstallPrompt';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
@@ -25,24 +26,6 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
-
-const ALL_PREF_KEYS = [
-  'ga-toolkit-theme', 'ga-toolkit-font-size', 'ga-toolkit-language',
-  'ga-toolkit-tour-completed', 'ga-toolkit-favorites', 'ga-toolkit-recent-pages',
-  'ga-toolkit-url-history', 'ga-toolkit-search-history', 'ga-toolkit-usage-stats',
-  'ga-toolkit-roas-scenarios',
-];
-
-function collectSettings() {
-  const data: Record<string, unknown> = {};
-  for (const key of ALL_PREF_KEYS) {
-    const raw = localStorage.getItem(key);
-    if (raw !== null) {
-      try { data[key] = JSON.parse(raw); } catch { data[key] = raw; }
-    }
-  }
-  return data;
-}
 
 interface SettingsDialogProps {
   open: boolean;
@@ -84,10 +67,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
     reader.onload = (e) => {
       try {
         const parsed = JSON.parse(e.target?.result as string);
-        const settings = parsed.settings ?? parsed;
-        for (const [key, value] of Object.entries(settings)) {
-          if (ALL_PREF_KEYS.includes(key)) localStorage.setItem(key, JSON.stringify(value));
-        }
+        restoreSettings(parsed);
         toast.success(t('toast.settingsImported'));
         setTimeout(() => window.location.reload(), 1200);
       } catch { toast.error(t('toast.importFailed')); }
@@ -108,7 +88,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   };
 
   const handleResetAll = () => {
-    for (const key of ALL_PREF_KEYS) localStorage.removeItem(key);
+    resetSettings();
     toast.success(t('toast.resetAll'));
     setTimeout(() => window.location.reload(), 1000);
   };
