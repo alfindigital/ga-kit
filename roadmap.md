@@ -1,4 +1,5 @@
 # Current tasks
+- Completed: negative keyword conflict checks use the exported match type and whole-word blocking rules; format switching and reports verified, all 122 tests pass.
 - Completed: settings dialog and legacy settings page share backup, restore, and reset logic using the actual stored keys.
 - Completed: settings round trips, legacy imports, supported preferences, and reset verified; all 107 tests pass.
 - Completed: UTM single/bulk macro preservation, query/fragment preservation, and explicit HTTP; regression tests and browser checks passed.

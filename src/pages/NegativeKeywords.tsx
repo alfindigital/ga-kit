@@ -27,24 +27,7 @@ import { useExport } from '@/hooks/useExport';
 import { useToast } from '@/hooks/use-toast';
 import { usePageLoading } from '@/hooks/usePageLoading';
 import { NegativeKeywordsSkeleton } from '@/components/skeletons';
-
-// Types
-interface ParsedKeyword {
-  original: string;
-  text: string;
-  matchType: 'broad' | 'phrase' | 'exact';
-  normalized: string;
-}
-
-interface Conflict {
-  negativeKeyword: string;
-  positiveKeyword: string;
-  type: 'exact' | 'phrase' | 'broad';
-  severity: 'critical' | 'warning' | 'caution';
-  message: string;
-}
-
-type OutputFormat = 'broad' | 'phrase' | 'exact' | 'keep';
+import { detectConflicts, type ParsedKeyword, type OutputFormat } from '@/utils/negativeConflicts';
 
 // Helper functions
 function parseKeyword(input: string): ParsedKeyword {
@@ -106,50 +89,6 @@ function removeDuplicates(
   return result;
 }
 
-function detectConflicts(negatives: ParsedKeyword[], positives: ParsedKeyword[], t: (key: string, params?: Record<string, string | number>) => string): Conflict[] {
-  const conflicts: Conflict[] = [];
-  
-  for (const neg of negatives) {
-    for (const pos of positives) {
-      if (neg.normalized === pos.normalized) {
-        conflicts.push({
-          negativeKeyword: neg.original,
-          positiveKeyword: pos.original,
-          type: 'exact',
-          severity: 'critical',
-          message: t('neg.conflictExact', { neg: neg.text, pos: pos.text }),
-        });
-      }
-      else if (neg.matchType === 'phrase' && pos.normalized.includes(neg.normalized)) {
-        conflicts.push({
-          negativeKeyword: neg.original,
-          positiveKeyword: pos.original,
-          type: 'phrase',
-          severity: 'warning',
-          message: t('neg.conflictPhrase', { neg: neg.text, pos: pos.text }),
-        });
-      }
-      else if (neg.matchType === 'broad') {
-        const negWords = neg.normalized.split(/\s+/);
-        const posWords = pos.normalized.split(/\s+/);
-        const matchingWords = negWords.filter(w => posWords.includes(w));
-        
-        if (matchingWords.length > 0) {
-          conflicts.push({
-            negativeKeyword: neg.original,
-            positiveKeyword: pos.original,
-            type: 'broad',
-            severity: 'caution',
-            message: t('neg.conflictBroad', { neg: neg.text, pos: pos.text, words: matchingWords.join(', ') }),
-          });
-        }
-      }
-    }
-  }
-  
-  return conflicts;
-}
-
 const sampleNegatives = `free
 "cheap shoes"
 [discount code]
@@ -208,8 +147,8 @@ export default function NegativeKeywords() {
   const conflicts = useMemo(() => {
     if (positiveKeywords.length === 0) return [];
     const deduped = removeDuplicates(negativeKeywords, { caseInsensitive, ignoreMatchType });
-    return detectConflicts(deduped, positiveKeywords, t);
-  }, [negativeKeywords, positiveKeywords, caseInsensitive, ignoreMatchType, t]);
+    return detectConflicts(deduped, positiveKeywords, outputFormat, t);
+  }, [negativeKeywords, positiveKeywords, outputFormat, caseInsensitive, ignoreMatchType, t]);
   
   // Stats
   const stats = {
