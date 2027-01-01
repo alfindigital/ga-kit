@@ -22,6 +22,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { ToastAction } from '@/components/ui/toast';
 
 const TOOL_ICONS: Record<ToolType, typeof Link2> = { 'utm': Link2, 'qr': QrCode, 'yt-finder': Youtube };
 const TOOL_LABELS: Record<ToolType, string> = { 'utm': 'UTM Builder', 'qr': 'QR Generator', 'yt-finder': 'YT Finder' };
@@ -39,7 +40,7 @@ interface UrlHistoryPanelProps {
 }
 
 export function UrlHistoryPanel({ onLoadUrl, toolFilter, compact = false, maxHeight = '400px' }: UrlHistoryPanelProps) {
-  const { history, stats, filters, setFilters, sortBy, setSortBy, toggleStar, removeFromHistory, removeMultiple, starMultiple, clearHistory, exportHistory, exportHistoryCsv, importHistory, updateHistoryItem } = useUrlHistory();
+  const { history, allHistory, stats, filters, setFilters, sortBy, setSortBy, toggleStar, removeFromHistory, restoreHistoryItem, removeMultiple, starMultiple, clearHistory, exportHistory, exportHistoryCsv, importHistory, updateHistoryItem } = useUrlHistory();
   const { copy } = useClipboard();
   const { toast } = useToast();
   const { t } = useTranslation();
@@ -67,7 +68,7 @@ export function UrlHistoryPanel({ onLoadUrl, toolFilter, compact = false, maxHei
   }, [history.length, focusedIndex]);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (editingId || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (e.defaultPrevented || editingId || (e.target instanceof Element && e.target.closest('input, textarea, button, a, [role="button"], [role="checkbox"], [contenteditable="true"]'))) return;
 
     if (e.shiftKey && e.key === 'ArrowDown') {
       e.preventDefault();
@@ -158,6 +159,15 @@ export function UrlHistoryPanel({ onLoadUrl, toolFilter, compact = false, maxHei
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
   const handleStartEdit = (item: UrlHistoryItem) => { setEditingId(item.id); setEditingName(item.name); };
+  const handleDeleteItem = (item: UrlHistoryItem) => {
+    const index = allHistory.findIndex(existing => existing.id === item.id);
+    removeFromHistory(item.id);
+    toast({
+      title: t('histPanel.removed'),
+      description: t('histPanel.removedDesc'),
+      action: <ToastAction altText={t('common.undo')} onClick={() => restoreHistoryItem(item, index)}>{t('common.undo')}</ToastAction>,
+    });
+  };
   const handleSaveEdit = () => {
     if (editingId && editingName.trim()) { updateHistoryItem(editingId, { name: editingName.trim() }); toast({ title: t('histPanel.updated'), description: t('histPanel.updatedDesc') }); }
     setEditingId(null); setEditingName('');
@@ -297,10 +307,11 @@ export function UrlHistoryPanel({ onLoadUrl, toolFilter, compact = false, maxHei
                     <div className="flex items-center gap-2">
                       {isEditing ? (
                         <Input value={editingName} onChange={(e) => setEditingName(e.target.value)} onBlur={handleSaveEdit}
+                          aria-label={item.name} onClick={(e) => e.stopPropagation()}
                           onKeyDown={(e) => { if (e.key === 'Enter') handleSaveEdit(); if (e.key === 'Escape') { setEditingId(null); setEditingName(''); } }}
                           className="h-6 text-sm px-1" autoFocus />
                       ) : (
-                        <span className="text-sm font-medium truncate cursor-pointer hover:text-primary" onClick={() => handleStartEdit(item)}>{item.name}</span>
+                        <button type="button" className="text-sm font-medium truncate cursor-pointer hover:text-primary text-left" onClick={(e) => { e.stopPropagation(); handleStartEdit(item); }}>{item.name}</button>
                       )}
                       {item.starred && <Star className="h-3 w-3 text-warning fill-warning flex-shrink-0" />}
                     </div>
@@ -310,11 +321,11 @@ export function UrlHistoryPanel({ onLoadUrl, toolFilter, compact = false, maxHei
                       <span className="text-[10px] text-muted-foreground">{formatTimeAgo(item.timestamp)}</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => toggleStar(item.id)}><Star className={cn("h-3.5 w-3.5", item.starred && "text-warning fill-warning")} /></Button></TooltipTrigger><TooltipContent>{item.starred ? t('histPanel.unstar') : t('histPanel.star')}</TooltipContent></Tooltip>
-                    <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => copy(item.url, t('histPanel.copyUrl'))}><Copy className="h-3.5 w-3.5" /></Button></TooltipTrigger><TooltipContent>{t('histPanel.copyUrl')}</TooltipContent></Tooltip>
-                    {onLoadUrl && (<Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onLoadUrl(item)}><ExternalLink className="h-3.5 w-3.5" /></Button></TooltipTrigger><TooltipContent>{t('histPanel.load')}</TooltipContent></Tooltip>)}
-                    <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => { removeFromHistory(item.id); toast({ title: t('histPanel.removed'), description: t('histPanel.removedDesc') }); }}><Trash2 className="h-3.5 w-3.5" /></Button></TooltipTrigger><TooltipContent>{t('histPanel.delete')}</TooltipContent></Tooltip>
+                  <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:pointer-events-none sm:group-hover:opacity-100 sm:group-hover:pointer-events-auto sm:group-focus-within:opacity-100 sm:group-focus-within:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto transition-opacity" onClick={(e) => e.stopPropagation()}>
+                    <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7" aria-label={item.starred ? t('histPanel.unstar') : t('histPanel.star')} onClick={() => toggleStar(item.id)}><Star className={cn("h-3.5 w-3.5", item.starred && "text-warning fill-warning")} /></Button></TooltipTrigger><TooltipContent>{item.starred ? t('histPanel.unstar') : t('histPanel.star')}</TooltipContent></Tooltip>
+                    <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('histPanel.copyUrl')} onClick={() => copy(item.url, t('histPanel.copyUrl'))}><Copy className="h-3.5 w-3.5" /></Button></TooltipTrigger><TooltipContent>{t('histPanel.copyUrl')}</TooltipContent></Tooltip>
+                    {onLoadUrl && (<Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('histPanel.load')} onClick={() => onLoadUrl(item)}><ExternalLink className="h-3.5 w-3.5" /></Button></TooltipTrigger><TooltipContent>{t('histPanel.load')}</TooltipContent></Tooltip>)}
+                    <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" aria-label={t('histPanel.delete')} onClick={() => handleDeleteItem(item)}><Trash2 className="h-3.5 w-3.5" /></Button></TooltipTrigger><TooltipContent>{t('histPanel.delete')}</TooltipContent></Tooltip>
                   </div>
                 </div>
               );

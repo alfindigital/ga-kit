@@ -264,6 +264,16 @@ export function useUrlHistory() {
     });
   }, []);
 
+  const restoreHistoryItem = useCallback((item: UrlHistoryItem, index: number) => {
+    setHistory(prev => {
+      if (prev.some(existing => existing.id === item.id)) return prev;
+      const updated = [...prev];
+      updated.splice(Math.max(0, Math.min(index, updated.length)), 0, item);
+      saveHistory(updated);
+      return updated;
+    });
+  }, []);
+
   const removeMultiple = useCallback((ids: string[]) => {
     setHistory(prev => {
       const idSet = new Set(ids);
@@ -452,6 +462,7 @@ export function useUrlHistory() {
     updateHistoryItem,
     toggleStar,
     removeFromHistory,
+    restoreHistoryItem,
     removeMultiple,
     starMultiple,
     clearHistory,
