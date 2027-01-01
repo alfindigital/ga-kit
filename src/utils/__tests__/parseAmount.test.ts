@@ -14,6 +14,8 @@ describe('parseMoney', () => {
     ['1500', 1500],
     ['0.125', 0.125],
     ['1234.567', 1234.567],
+    ['500.', 500],
+    ['2.000.', 2000],
   ])('parses %s as %s', (input, expected) => {
     expect(parseMoney(input)).toBe(expected);
   });
@@ -45,6 +47,7 @@ describe('parseDecimal', () => {
     ['4%', 4],
     ['4x', 4],
     ['4,5 %', 4.5],
+    ['4,', 4],
   ])('parses %s as %s', (input, expected) => {
     expect(parseDecimal(input)).toBe(expected);
   });

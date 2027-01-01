@@ -14,6 +14,8 @@ export function parseMoney(s: string): number | null {
   if (!value) return null;
 
   value = value.replace(/^(?:Rp|IDR|USD|\$)/i, '');
+  // Someone typing 500.000 passes through "500." on the way.
+  value = value.replace(/(\d)[.,]$/, '$1');
   if (!value || !/^[\d.,]+$/.test(value)) return null;
 
   const hasDot = value.includes('.');
@@ -65,7 +67,7 @@ export function parseDecimal(s: string): number | null {
   let value = s.trim();
   if (!value) return null;
 
-  value = value.replace(/(?:%|x)$/i, '').trim();
+  value = value.replace(/(?:%|x)$/i, '').trim().replace(/(\d)[.,]$/, '$1');
   if (!/^\d+(?:[.,]\d+)?$/.test(value)) return null;
 
   return toFiniteNumber(value.replace(',', '.'));

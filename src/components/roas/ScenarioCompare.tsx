@@ -25,14 +25,18 @@ function isInvalidNumber(value: string, parsedValue: number | null): boolean {
   return value.trim() !== '' && parsedValue === null;
 }
 
-function formatValue(value: number | null, format: 'currency' | 'percent' | 'number'): string {
+function formatValue(value: number | null, format: 'currency' | 'percent' | 'number', isID: boolean): string {
   if (value === null) return '—';
-  if (format === 'currency') return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+  const locale = isID ? 'id-ID' : 'en-US';
+  if (format === 'currency') {
+    const digits = isID ? 0 : 2;
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: isID ? 'IDR' : 'USD', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+  }
   if (format === 'percent') return `${value.toFixed(1)}%`;
-  return new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);
 }
 
-function DiffBadge({ a, b, format, sameLabel }: { a: number | null; b: number | null; format: 'currency' | 'percent' | 'number'; sameLabel: string }) {
+function DiffBadge({ a, b, format, sameLabel, isID }: { isID: boolean; a: number | null; b: number | null; format: 'currency' | 'percent' | 'number'; sameLabel: string }) {
   if (a === null || b === null) return null;
   const diff = a - b;
   if (Math.abs(diff) < 0.01) {
@@ -43,14 +47,15 @@ function DiffBadge({ a, b, format, sameLabel }: { a: number | null; b: number | 
   return (
     <Badge variant={isPositive ? 'default' : 'destructive'} className="text-xs gap-1">
       {isPositive ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-      {isPositive ? '+' : ''}{format === 'percent' ? `${diff.toFixed(1)}pp` : format === 'currency' ? formatValue(diff, 'currency') : diff.toFixed(2)}
+      {isPositive ? '+' : ''}{format === 'percent' ? `${diff.toFixed(1)}pp` : format === 'currency' ? formatValue(diff, 'currency', isID) : diff.toFixed(2)}
       {b !== 0 && <span className="opacity-70">({isPositive ? '+' : ''}{pctDiff.toFixed(1)}%)</span>}
     </Badge>
   );
 }
 
 export function ScenarioCompare({ scenarios }: ScenarioCompareProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const isID = language === 'id';
   const [open, setOpen] = useState(false);
   const [scenarioA, setScenarioA] = useState<string>('');
   const [scenarioB, setScenarioB] = useState<string>('');
@@ -227,9 +232,9 @@ export function ScenarioCompare({ scenarios }: ScenarioCompareProps) {
                           {rows.map((row, i) => (
                             <tr key={row.label} className={cn(i % 2 === 0 ? 'bg-card' : 'bg-muted/20')}>
                               <td className="p-2 font-medium">{row.label}</td>
-                              <td className="p-2 text-right tabular-nums">{formatValue(row.valueA, row.format)}</td>
-                              <td className="p-2 text-right tabular-nums">{formatValue(row.valueB, row.format)}</td>
-                              <td className="p-2 text-right"><DiffBadge a={row.valueA} b={row.valueB} format={row.format} sameLabel={t('compare.same')} /></td>
+                              <td className="p-2 text-right tabular-nums">{formatValue(row.valueA, row.format, isID)}</td>
+                              <td className="p-2 text-right tabular-nums">{formatValue(row.valueB, row.format, isID)}</td>
+                              <td className="p-2 text-right"><DiffBadge isID={isID} a={row.valueA} b={row.valueB} format={row.format} sameLabel={t('compare.same')} /></td>
                             </tr>
                           ))}
                         </tbody>
